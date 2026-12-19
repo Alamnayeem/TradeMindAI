@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">TradeMind AI</string>
+    <string name="load_error">The dashboard could not be loaded.</string>
+    <string name="retry">Retry</string>
+</resources>

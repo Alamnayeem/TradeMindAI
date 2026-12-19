@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0A0F1E">
+<title>TradeMind AI</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00E5FF"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient></defs>
+        <rect width="48" height="48" rx="14" fill="#0E1526"/>
+        <path d="M24 8l13.9 8v16L24 40 10.1 32V16z" fill="none" stroke="url(#lg)" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M16 29l6-7 5 4 7-9" fill="none" stroke="#00E5FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="34" cy="17" r="2.6" fill="#7C4DFF"/>
+      </svg>
+      <div class="brand-text">
+        <h1>TradeMind AI</h1>
+        <span class="chip" id="versionChip">v1.0.0</span>
+      </div>
+    </div>
+    <button class="icon-btn" id="settingsBtn" data-action="open-settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+    </button>
+    <button class="icon-btn hidden" id="backBtn" data-action="back" aria-label="Back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- ============================ HOME ============================ -->
+    <section class="page active" id="page-home">
+
+      <div class="card status-card">
+        <div class="card-head">
+          <h2>Assistant Status</h2>
+          <span class="pill off" id="assistantPill">OFF</span>
+        </div>
+        <p class="muted" id="assistantHint">The floating assistant is not running.</p>
+        <ul class="rows">
+          <li><span>Floating Assistant</span><b class="status off" id="stAssistant">OFF</b></li>
+          <li><span>Overlay Permission</span><b class="status off" id="stOverlay">Required</b></li>
+          <li><span>Service</span><b class="status off" id="stService">Stopped</b></li>
+          <li><span>Notifications</span><b class="status off" id="stNotif">Disabled</b></li>
+        </ul>
+        <div class="btn-row">
+          <button class="btn primary" data-action="start" data-role="start">Start Assistant</button>
+          <button class="btn ghost" data-action="stop" data-role="stop">Stop Assistant</button>
+        </div>
+      </div>
+
+      <h3 class="section-title">Quick Actions</h3>
+      <div class="grid2">
+        <button class="qa" data-action="soon" data-name="Analyze Screen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/></svg>
+          <span>Analyze Screen</span><em class="badge">Coming Soon</em>
+        </button>
+        <button class="qa" data-action="soon" data-name="Ask AI">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+          <span>Ask AI</span><em class="badge">Coming Soon</em>
+        </button>
+        <button class="qa" data-action="soon" data-name="Live Monitor">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+          <span>Live Monitor</span><em class="badge">Coming Soon</em>
+        </button>
+        <button class="qa" data-action="open-settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+          <span>Settings</span><em class="badge live">Available</em>
+        </button>
+      </div>
+
+      <h3 class="section-title">Features</h3>
+      <div class="features" id="features"></div>
+    </section>
+
+    <!-- =========================== SETTINGS =========================== -->
+    <section class="page" id="page-settings">
+      <h2 class="page-title">Settings</h2>
+
+      <div class="card">
+        <h3>Floating Assistant</h3>
+        <p class="muted">Start or stop the floating button that appears over other apps.</p>
+        <div class="btn-row">
+          <button class="btn primary" data-action="start" data-role="start">Start Floating Assistant</button>
+          <button class="btn ghost" data-action="stop" data-role="stop">Stop Floating Assistant</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Permissions</h3>
+        <ul class="rows">
+          <li><span>Overlay Permission</span><b class="status off" id="setOverlay">Required</b></li>
+          <li><span>Notification Status</span><b class="status off" id="setNotif">Disabled</b></li>
+        </ul>
+        <div class="btn-row">
+          <button class="btn ghost" data-action="overlay" id="overlayBtn">Overlay permission</button>
+          <button class="btn ghost" data-action="notifications" id="notifBtn">Notifications</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Floating Button</h3>
+        <label class="field-label">Button Size</label>
+        <div class="segmented" id="sizeGroup">
+          <button data-action="size" data-value="small">Small</button>
+          <button data-action="size" data-value="medium">Medium</button>
+          <button data-action="size" data-value="large">Large</button>
+        </div>
+
+        <label class="field-label" for="opacityRange">Button Opacity <span id="opacityLabel">100%</span></label>
+        <input type="range" id="opacityRange" min="30" max="100" step="5" value="100">
+
+        <label class="field-label" for="positionSelect">Default Position</label>
+        <select id="positionSelect">
+          <option value="top_left">Top left</option>
+          <option value="top_right">Top right</option>
+          <option value="middle_left">Middle left</option>
+          <option value="middle_right">Middle right</option>
+          <option value="bottom_left">Bottom left</option>
+          <option value="bottom_right">Bottom right</option>
+        </select>
+
+        <label class="field-label" for="themeSelect">Theme</label>
+        <select id="themeSelect" disabled>
+          <option value="dark">Dark (only theme for now)</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <h3>About</h3>
+        <ul class="rows">
+          <li><span>App Version</span><b id="setVersion">1.0.0</b></li>
+          <li><span>Android API</span><b id="setSdk">-</b></li>
+        </ul>
+        <details>
+          <summary>Privacy Policy</summary>
+          <p>TradeMind AI Phase 1 works entirely on your device. It has no internet permission, no accounts, no analytics and no advertising. It does not read or capture your screen, and it never places trades or connects to an exchange. The only data saved is your floating-button size, opacity and position, stored locally on this phone.</p>
+          <p>The overlay permission is used only to draw the floating button and its menu. While the assistant runs, a notification is always visible and has a Stop button.</p>
+        </details>
+        <details>
+          <summary>About TradeMind AI</summary>
+          <p>TradeMind AI is a cryptocurrency trading assistant in development. Phase 1 is the foundation: a floating overlay assistant, permission handling and this dashboard. Screen analysis, market data, technical analysis, AI chat and alerts are planned and are not available yet.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><b>Version <span id="footVersion">1.0.0</span></b> &middot; Phase 1 Foundation</p>
+    <p class="muted">Privacy: works offline, no accounts, no analytics. Settings stay on this device.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
