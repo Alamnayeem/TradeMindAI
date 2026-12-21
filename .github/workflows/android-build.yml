@@ -23,13 +23,11 @@ jobs:
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install SDK platform and build tools
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;34.0.0"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;34.0.0"
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
@@ -38,9 +36,11 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build debug APK
+        shell: bash
         run: ./gradlew clean assembleDebug --stacktrace 2>&1 | tee build-log.txt
 
       - name: Run unit tests
+        shell: bash
         run: ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test-log.txt
 
       - name: Upload debug APK
