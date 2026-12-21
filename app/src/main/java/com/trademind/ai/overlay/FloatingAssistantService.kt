@@ -1,45 +1,55 @@
 package com.trademind.ai.overlay
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.trademind.ai.MainActivity
 import com.trademind.ai.R
+import com.trademind.ai.core.Engine
+import com.trademind.ai.core.Notifications
+import com.trademind.ai.core.friendlyMessage
+import com.trademind.ai.monitoring.LiveMonitor
+import com.trademind.ai.monitoring.NotificationAlertProvider
+import com.trademind.ai.screen.CaptureRequestActivity
+import com.trademind.ai.screen.ScreenAnalyzer
 import com.trademind.ai.settings.SettingsRepository
 
 /**
- * Foreground service that owns the floating overlay. Started only by an explicit user action
- * (Start button in the app). Not sticky, so Android never restarts it on its own.
+ * Foreground service that owns the floating overlay and the Live Monitor. Started only by an
+ * explicit user action. Not sticky, so Android never restarts it on its own.
  */
 class FloatingAssistantService : Service() {
 
     private lateinit var settings: SettingsRepository
+    private lateinit var engine: Engine
     private var floating: FloatingWindowManager? = null
+    private var card: ResultCard? = null
+    private var monitor: LiveMonitor? = null
+    private var captureInProgress = false
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val menuListener = object : FloatingMenuController.Listener {
-        override fun onComingSoon(featureName: String) {
-            Toast.makeText(
-                applicationContext,
-                "$featureName - Coming Soon",
-                Toast.LENGTH_SHORT
-            ).show()
+        override fun onAnalyzeScreen() {
+            startScreenAnalysis()
         }
 
-        override fun onOpenSettings() {
+        override fun onOpenPage(page: String) {
             val intent = Intent(applicationContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(MainActivity.EXTRA_PAGE, "settings")
+                .putExtra(MainActivity.EXTRA_PAGE, page)
             startActivity(intent)
         }
 
@@ -54,8 +64,11 @@ class FloatingAssistantService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        settings = SettingsRepository(this)
-        createNotificationChannel()
+        engine = Engine.get(this)
+        settings = engine.settings
+        Notifications.ensureChannels(this)
+        card = ResultCard(this)
+        monitor = LiveMonitor(engine, NotificationAlertProvider(applicationContext))
         instance = this
     }
 
@@ -89,17 +102,86 @@ class FloatingAssistantService : Service() {
             return START_NOT_STICKY
         }
 
+        if (settings.monitorEnabled) monitor?.start()
         isRunning = true
+        refreshNotification()
         stateListener?.invoke(true)
         return START_NOT_STICKY
     }
+
+    // ------------------------------------------------------------------ public controls
 
     /** Re-applies size/opacity/position after the user changed settings. */
     fun applySettings() {
         floating?.applySettings()
     }
 
+    /** Starts or stops the Live Monitor (it runs inside this service). */
+    fun setMonitor(enabled: Boolean) {
+        settings.monitorEnabled = enabled
+        if (enabled) monitor?.start() else monitor?.stop()
+        refreshNotification()
+    }
+
+    val monitorRunning: Boolean
+        get() = monitor?.isRunning == true
+
+    fun refreshMonitor() {
+        monitor?.refreshSnapshot()
+    }
+
+    // ------------------------------------------------------------------ screen analysis
+
+    private fun startScreenAnalysis() {
+        if (captureInProgress) return
+        captureInProgress = true
+        card?.dismiss()
+        floating?.setVisible(false)
+        val intent = Intent(this, CaptureRequestActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            onCaptureFailed("Could not open the screen capture dialog.")
+        }
+    }
+
+    /** Called when the user declined Android's capture dialog. */
+    fun onCaptureCancelled() {
+        captureInProgress = false
+        floating?.setVisible(true)
+        Toast.makeText(applicationContext, "Screen capture cancelled", Toast.LENGTH_SHORT).show()
+    }
+
+    fun onCaptureFailed(message: String) {
+        captureInProgress = false
+        floating?.setVisible(true)
+        card?.show("Analyze Screen", message)
+    }
+
+    /** Receives the one screenshot (main thread) and analyzes it on a background thread. */
+    fun onScreenshot(bitmap: Bitmap) {
+        floating?.setVisible(true)
+        card?.show("Analyze Screen", "Reading the chart on your device...")
+        engine.executor.execute {
+            val report = try {
+                ScreenAnalyzer(engine).analyze(bitmap)
+            } catch (e: Exception) {
+                "Analysis failed: " + friendlyMessage(e)
+            }
+            bitmap.recycle()
+            mainHandler.post {
+                captureInProgress = false
+                if (instance === this) card?.show("Screen analysis", report)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
     private fun stopAssistant() {
+        monitor?.stop()
+        card?.dismiss()
         floating?.destroy()
         floating = null
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -107,6 +189,8 @@ class FloatingAssistantService : Service() {
     }
 
     override fun onDestroy() {
+        monitor?.stop()
+        card?.dismiss()
         floating?.destroy()
         floating = null
         isRunning = false
@@ -115,15 +199,13 @@ class FloatingAssistantService : Service() {
         super.onDestroy()
     }
 
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Floating assistant status",
-            NotificationManager.IMPORTANCE_LOW
-        )
-        channel.description = "Shown while the TradeMind AI floating assistant is active."
-        channel.setShowBadge(false)
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    private fun refreshNotification() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        try {
+            manager.notify(NOTIFICATION_ID, buildNotification())
+        } catch (e: Exception) {
+            // Ignore: the notification is informational only.
+        }
     }
 
     private fun buildNotification(): Notification {
@@ -140,10 +222,15 @@ class FloatingAssistantService : Service() {
             Intent(this, FloatingAssistantService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val text = if (monitor?.isRunning == true) {
+            "Floating assistant on. Live Monitor is running."
+        } else {
+            "Floating assistant is on. Tap to open the app."
+        }
+        return NotificationCompat.Builder(this, Notifications.CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_logo)
             .setContentTitle("TradeMind AI is active")
-            .setContentText("Floating assistant is on. Tap to open the app.")
+            .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -156,7 +243,6 @@ class FloatingAssistantService : Service() {
     companion object {
         const val ACTION_START = "com.trademind.ai.action.START_ASSISTANT"
         const val ACTION_STOP = "com.trademind.ai.action.STOP_ASSISTANT"
-        private const val CHANNEL_ID = "assistant_status"
         private const val NOTIFICATION_ID = 1001
 
         @Volatile

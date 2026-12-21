@@ -33,3 +33,28 @@ class SettingsRepositoryTest {
         assertEquals(72, SettingsRepository.sizeToDp("large"))
     }
 }
+
+class SettingsRepositoryAiTest {
+
+    @Test
+    fun model_fallsBackToDefaultForUnsafeText() {
+        assertEquals(SettingsRepository.DEFAULT_GEMINI_MODEL, SettingsRepository.normalizeModel(null))
+        assertEquals(SettingsRepository.DEFAULT_GEMINI_MODEL, SettingsRepository.normalizeModel("bad model/../x"))
+        assertEquals("gemini-3.5-flash", SettingsRepository.normalizeModel(" gemini-3.5-flash "))
+    }
+
+    @Test
+    fun aiMode_defaultsToAuto() {
+        assertEquals("auto", SettingsRepository.normalizeAiMode(null))
+        assertEquals("offline", SettingsRepository.normalizeAiMode("offline"))
+        assertEquals("auto", SettingsRepository.normalizeAiMode("whatever"))
+    }
+
+    @Test
+    fun key_validation() {
+        assertEquals("AIzaSyA-bc_123", SettingsRepository.normalizeKey("  AIzaSyA-bc_123 "))
+        assertEquals("", SettingsRepository.normalizeKey(""))
+        assertEquals(null, SettingsRepository.normalizeKey("key with spaces"))
+        assertEquals(null, SettingsRepository.normalizeKey("key\nnewline"))
+    }
+}

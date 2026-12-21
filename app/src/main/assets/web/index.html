@@ -22,7 +22,7 @@
       </svg>
       <div class="brand-text">
         <h1>TradeMind AI</h1>
-        <span class="chip" id="versionChip">v1.0.0</span>
+        <span class="chip" id="versionChip">v2.0.0</span>
       </div>
     </div>
     <button class="icon-btn" id="settingsBtn" data-action="open-settings" aria-label="Settings">
@@ -48,6 +48,7 @@
           <li><span>Overlay Permission</span><b class="status off" id="stOverlay">Required</b></li>
           <li><span>Service</span><b class="status off" id="stService">Stopped</b></li>
           <li><span>Notifications</span><b class="status off" id="stNotif">Disabled</b></li>
+          <li><span>Live Monitor</span><b class="status off" id="stMonitor">Stopped</b></li>
         </ul>
         <div class="btn-row">
           <button class="btn primary" data-action="start" data-role="start">Start Assistant</button>
@@ -57,26 +58,124 @@
 
       <h3 class="section-title">Quick Actions</h3>
       <div class="grid2">
-        <button class="qa" data-action="soon" data-name="Analyze Screen">
+        <button class="qa" data-action="screen-help">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/></svg>
-          <span>Analyze Screen</span><em class="badge">Coming Soon</em>
+          <span>Analyze Screen</span><em class="badge live">Ready</em>
         </button>
-        <button class="qa" data-action="soon" data-name="Ask AI">
+        <button class="qa" data-action="tab" data-page="ask">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
-          <span>Ask AI</span><em class="badge">Coming Soon</em>
+          <span>Ask AI</span><em class="badge live">Ready</em>
         </button>
-        <button class="qa" data-action="soon" data-name="Live Monitor">
+        <button class="qa" data-action="tab" data-page="monitor">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
-          <span>Live Monitor</span><em class="badge">Coming Soon</em>
+          <span>Live Monitor</span><em class="badge live">Ready</em>
         </button>
         <button class="qa" data-action="open-settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
-          <span>Settings</span><em class="badge live">Available</em>
+          <span>Settings</span><em class="badge live">Ready</em>
         </button>
       </div>
 
       <h3 class="section-title">Features</h3>
       <div class="features" id="features"></div>
+    </section>
+
+
+    <!-- ============================ MARKET ============================ -->
+    <section class="page" id="page-market">
+      <h2 class="page-title">Market</h2>
+      <div class="card">
+        <label class="field-label" for="mkSymbol">Coin (Binance spot, USDT pair)</label>
+        <input type="text" id="mkSymbol" value="BTC" maxlength="15" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <label class="field-label" for="mkInterval">Timeframe</label>
+        <select id="mkInterval">
+          <option value="5m">5m</option><option value="15m" selected>15m</option><option value="30m">30m</option>
+          <option value="1h">1h</option><option value="4h">4h</option><option value="1d">1d</option>
+        </select>
+        <div class="btn-row spaced">
+          <button class="btn primary" data-action="mk-analyze">Analyze</button>
+          <button class="btn ghost" data-action="mk-mtf">Multi-timeframe</button>
+        </div>
+      </div>
+      <div id="mkResult"></div>
+      <h3 class="section-title">Top gainers (24h, volume above 10M USDT)</h3>
+      <div class="card">
+        <div id="gainers" class="list"></div>
+        <button class="btn ghost" data-action="mk-gainers">Load top gainers</button>
+      </div>
+      <h3 class="section-title">Recent analyses</h3>
+      <div id="mkHistory" class="list"></div>
+    </section>
+
+    <!-- ============================ ASK AI ============================ -->
+    <section class="page" id="page-ask">
+      <h2 class="page-title">Ask AI</h2>
+      <p class="muted" id="askMode">Offline mode: answers use live Binance data.</p>
+      <div class="chat" id="chatLog"></div>
+      <div class="chips" id="askChips">
+        <button class="chip-btn" data-action="ask-chip" data-text="BTC analysis">BTC analysis</button>
+        <button class="chip-btn" data-action="ask-chip" data-text="ETH price">ETH price</button>
+        <button class="chip-btn" data-action="ask-chip" data-text="top gainers">Top gainers</button>
+        <button class="chip-btn" data-action="ask-chip" data-text="help">Help</button>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="askInput" maxlength="500" placeholder="Ask about a coin..." autocomplete="off">
+        <button class="btn primary" data-action="ask-send" id="askSend">Send</button>
+      </div>
+    </section>
+
+    <!-- ============================ MONITOR ============================ -->
+    <section class="page" id="page-monitor">
+      <h2 class="page-title">Live Monitor</h2>
+      <div class="card">
+        <div class="card-head"><h3>Monitor</h3><span class="pill off" id="monPill">OFF</span></div>
+        <p class="muted" id="monHint">Watches your coins live: prices every 5 seconds, full analysis every minute. It runs inside the floating assistant, so the notification stays visible.</p>
+        <div class="btn-row">
+          <button class="btn primary" data-action="mon-start" id="monStart">Start Monitor</button>
+          <button class="btn ghost" data-action="mon-stop" id="monStop">Stop Monitor</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Add a coin</h3>
+        <label class="field-label" for="monSymbol">Coin</label>
+        <input type="text" id="monSymbol" maxlength="15" placeholder="ETH" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <label class="field-label" for="monInterval">Signal timeframe</label>
+        <select id="monInterval">
+          <option value="5m">5m</option><option value="15m" selected>15m</option><option value="30m">30m</option>
+          <option value="1h">1h</option><option value="4h">4h</option><option value="1d">1d</option>
+        </select>
+        <div class="btn-row spaced"><button class="btn primary" data-action="mon-add">Add to watchlist</button></div>
+      </div>
+      <h3 class="section-title">Watchlist (max 10)</h3>
+      <div id="monList" class="list"></div>
+      <p class="muted" id="monError"></p>
+    </section>
+
+    <!-- ============================ ALERTS ============================ -->
+    <section class="page" id="page-alerts">
+      <h2 class="page-title">Alerts</h2>
+      <p class="muted" id="alHint">Alerts are checked while the Live Monitor is running.</p>
+      <div class="card">
+        <label class="field-label" for="alSymbol">Coin</label>
+        <input type="text" id="alSymbol" maxlength="15" placeholder="BTC" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <label class="field-label" for="alType">Alert when</label>
+        <select id="alType">
+          <option value="price_above">Price goes above</option>
+          <option value="price_below">Price goes below</option>
+          <option value="rsi_above">RSI goes above</option>
+          <option value="rsi_below">RSI goes below</option>
+          <option value="signal_flip">Signal changes (bullish / bearish)</option>
+        </select>
+        <label class="field-label" for="alValue" id="alValueLabel">Price</label>
+        <input type="text" inputmode="decimal" id="alValue" maxlength="20" placeholder="70000" autocomplete="off">
+        <label class="field-label" for="alInterval">Timeframe (RSI and signal alerts)</label>
+        <select id="alInterval">
+          <option value="5m">5m</option><option value="15m" selected>15m</option><option value="30m">30m</option>
+          <option value="1h">1h</option><option value="4h">4h</option><option value="1d">1d</option>
+        </select>
+        <div class="btn-row spaced"><button class="btn primary" data-action="al-add">Create alert</button></div>
+      </div>
+      <div id="alList" class="list"></div>
     </section>
 
     <!-- =========================== SETTINGS =========================== -->
@@ -133,6 +232,29 @@
       </div>
 
       <div class="card">
+        <h3>AI Assistant</h3>
+        <p class="muted">Offline mode always works. A free Gemini key (from Google AI Studio) adds longer explanations and an optional visual opinion on screenshots.</p>
+        <label class="field-label" for="aiMode">AI mode</label>
+        <select id="aiMode">
+          <option value="auto">Auto: Gemini if a key is saved, otherwise offline</option>
+          <option value="offline">Offline only</option>
+        </select>
+        <label class="field-label" for="geminiKey">Gemini API key (optional)</label>
+        <input type="password" id="geminiKey" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Paste your key here">
+        <div class="btn-row spaced">
+          <button class="btn ghost" data-action="key-save">Save key</button>
+          <button class="btn ghost" data-action="key-clear">Remove key</button>
+        </div>
+        <p class="muted" id="keyStatus">No key saved.</p>
+        <label class="field-label" for="geminiModel">Gemini model name</label>
+        <input type="text" id="geminiModel" maxlength="60" autocomplete="off" spellcheck="false">
+        <div class="btn-row spaced"><button class="btn ghost" data-action="model-save">Save model name</button></div>
+        <p class="muted">Google renames models often. If Gemini says "model not found", change this name.</p>
+        <label class="check"><input type="checkbox" id="uploadShots"> <span>Send screenshots to Gemini for a visual opinion (off by default; screenshots otherwise stay on this phone)</span></label>
+        <label class="check"><input type="checkbox" id="notifySignal"> <span>Notify me when a watched coin's signal changes</span></label>
+      </div>
+
+      <div class="card">
         <h3>About</h3>
         <ul class="rows">
           <li><span>App Version</span><b id="setVersion">1.0.0</b></li>
@@ -140,21 +262,30 @@
         </ul>
         <details>
           <summary>Privacy Policy</summary>
-          <p>TradeMind AI Phase 1 works entirely on your device. It has no internet permission, no accounts, no analytics and no advertising. It does not read or capture your screen, and it never places trades or connects to an exchange. The only data saved is your floating-button size, opacity and position, stored locally on this phone.</p>
-          <p>The overlay permission is used only to draw the floating button and its menu. While the assistant runs, a notification is always visible and has a Stop button.</p>
+          <p>The dashboard itself runs offline. The app contacts only Binance's public market-data servers (no login, no trading, no account) and, only if you save a Gemini key, Google's Gemini service with the text of your question. Screenshots are read on this phone and are sent to Gemini only if you switch that option on.</p>
+          <p>There are no analytics and no ads. Your watchlist, alerts, settings and optional Gemini key are stored only in this app's private storage. Every screenshot needs your approval in Android's own dialog and only one frame is taken. The overlay permission is used only to draw the floating button and result card. While the assistant runs, a notification is always visible with a Stop button.</p>
         </details>
         <details>
           <summary>About TradeMind AI</summary>
-          <p>TradeMind AI is a cryptocurrency trading assistant in development. Phase 1 is the foundation: a floating overlay assistant, permission handling and this dashboard. Screen analysis, market data, technical analysis, AI chat and alerts are planned and are not available yet.</p>
+          <p>TradeMind AI is a crypto market assistant for Binance spot. It calculates EMA, RSI, MACD, ATR and support/resistance on your phone from live Binance data, compares several timeframes, watches your coins and alerts you. It gives information only, not financial advice, and it never trades for you.</p>
         </details>
       </div>
     </section>
   </main>
 
   <footer>
-    <p><b>Version <span id="footVersion">1.0.0</span></b> &middot; Phase 1 Foundation</p>
-    <p class="muted">Privacy: works offline, no accounts, no analytics. Settings stay on this device.</p>
+    <p><b>Version <span id="footVersion">2.0.0</span></b> &middot; Phase 2: live features</p>
+    <p class="muted">Privacy: no accounts, no analytics. Not financial advice.</p>
   </footer>
+
+
+  <nav class="tabbar" id="tabbar" aria-label="Main">
+    <button data-action="tab" data-page="home" class="active"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button>
+    <button data-action="tab" data-page="market"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg><span>Market</span></button>
+    <button data-action="tab" data-page="ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>AI</span></button>
+    <button data-action="tab" data-page="monitor"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Monitor</span></button>
+    <button data-action="tab" data-page="alerts"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg><span>Alerts</span></button>
+  </nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>

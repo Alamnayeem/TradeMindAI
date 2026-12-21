@@ -117,6 +117,21 @@ class WebViewController(
         webView.evaluateJavascript("window.TradeMind && window.TradeMind.setState($state);", null)
     }
 
+    /** Answers a dashboard request. The JSON is passed as a quoted string and parsed by JavaScript. */
+    fun resolve(id: String, ok: Boolean, json: JSONObject) {
+        if (!isReady || !ID_REGEX.matches(id)) return
+        val literal = JSONObject.quote(json.toString())
+        webView.evaluateJavascript("window.TradeMind && window.TradeMind.onResult('$id', $ok, JSON.parse($literal));", null)
+    }
+
+    /** Sends the latest Live Monitor snapshot (a JSON text) to the dashboard. */
+    fun pushMonitor(jsonText: String) {
+        if (!isReady) return
+        webView.evaluateJavascript(
+            "window.TradeMind && window.TradeMind.onMonitor(JSON.parse(" + JSONObject.quote(jsonText) + "));", null
+        )
+    }
+
     fun navigate(page: String) {
         if (!isReady || page !in PAGES) return
         webView.evaluateJavascript("window.TradeMind && window.TradeMind.navigate('$page');", null)
@@ -159,7 +174,8 @@ class WebViewController(
         private const val ASSET_HOST = WebViewAssetLoader.DEFAULT_DOMAIN
         private const val START_URL = "https://$ASSET_HOST/assets/web/index.html"
         private const val BRIDGE_NAME = "TradeMindNative"
-        private val PAGES = setOf("home", "settings")
+        private val PAGES = setOf("home", "market", "ask", "monitor", "alerts", "settings")
+        private val ID_REGEX = Regex("^[A-Za-z0-9_]{1,40}$")
         private val ALLOWED_ACTIONS = setOf(
             "ready",
             "refresh",
@@ -167,7 +183,11 @@ class WebViewController(
             "stop_assistant",
             "request_overlay_permission",
             "request_notification_permission",
-            "save_settings"
+            "save_settings",
+            "analyze", "mtf", "ask", "top_gainers", "history",
+            "watch_list", "watch_add", "watch_remove",
+            "alert_list", "alert_add", "alert_remove", "alert_rearm",
+            "monitor_set", "monitor_snapshot"
         )
     }
 }

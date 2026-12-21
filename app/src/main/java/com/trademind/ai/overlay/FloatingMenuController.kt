@@ -20,8 +20,8 @@ class FloatingMenuController(
 ) {
 
     interface Listener {
-        fun onComingSoon(featureName: String)
-        fun onOpenSettings()
+        fun onAnalyzeScreen()
+        fun onOpenPage(page: String)
         fun onCollapse()
         fun onStopAssistant()
     }
@@ -44,10 +44,10 @@ class FloatingMenuController(
         }
 
         panel.addView(buildHeader())
-        panel.addView(row(R.drawable.ic_scan, "Analyze Screen", true, CYAN) { listener.onComingSoon("Analyze Screen") })
-        panel.addView(row(R.drawable.ic_chat, "Ask AI", true, CYAN) { listener.onComingSoon("Ask AI") })
-        panel.addView(row(R.drawable.ic_monitor, "Live Monitor", true, CYAN) { listener.onComingSoon("Live Monitor") })
-        panel.addView(row(R.drawable.ic_settings, "Settings", false, CYAN) { listener.onOpenSettings() })
+        panel.addView(row(R.drawable.ic_scan, "Analyze Screen", false, CYAN) { listener.onAnalyzeScreen() })
+        panel.addView(row(R.drawable.ic_chat, "Ask AI", false, CYAN) { listener.onOpenPage("ask") })
+        panel.addView(row(R.drawable.ic_monitor, "Live Monitor", false, CYAN) { listener.onOpenPage("monitor") })
+        panel.addView(row(R.drawable.ic_settings, "Settings", false, CYAN) { listener.onOpenPage("settings") })
         panel.addView(buildDivider())
         panel.addView(row(R.drawable.ic_power, "Stop Assistant", false, STOP_RED) { listener.onStopAssistant() })
         return panel

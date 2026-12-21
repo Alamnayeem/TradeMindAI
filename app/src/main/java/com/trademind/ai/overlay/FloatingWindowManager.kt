@@ -72,10 +72,13 @@ class FloatingWindowManager(
         val frame = createBubble(size)
 
         val menu = FloatingMenuController(context, object : FloatingMenuController.Listener {
-            override fun onComingSoon(featureName: String) = menuListener.onComingSoon(featureName)
-            override fun onOpenSettings() {
+            override fun onAnalyzeScreen() {
                 collapse(animated = false)
-                menuListener.onOpenSettings()
+                menuListener.onAnalyzeScreen()
+            }
+            override fun onOpenPage(page: String) {
+                collapse(animated = false)
+                menuListener.onOpenPage(page)
             }
             override fun onCollapse() = collapse(animated = true)
             override fun onStopAssistant() = menuListener.onStopAssistant()
@@ -157,6 +160,13 @@ class FloatingWindowManager(
             clampToScreen(size, size)
         }
         updateLayoutSafe()
+    }
+
+    /** Hides or shows the floating button without removing it (used while a screenshot is taken). */
+    fun setVisible(visible: Boolean) {
+        val rootView = root ?: return
+        if (!visible) collapse(animated = false)
+        rootView.visibility = if (visible) View.VISIBLE else View.INVISIBLE
     }
 
     /** Removes the window. Safe to call repeatedly. */

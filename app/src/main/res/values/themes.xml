@@ -6,4 +6,8 @@
         <item name="android:colorAccent">@color/cyan</item>
         <item name="android:alertDialogTheme">@android:style/Theme.Material.Dialog.Alert</item>
     </style>
+
+    <style name="Theme.TradeMind.Transparent" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

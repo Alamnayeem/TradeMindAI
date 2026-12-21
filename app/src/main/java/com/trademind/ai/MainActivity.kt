@@ -11,9 +11,12 @@ import android.view.View
 import android.view.WindowInsets
 import android.webkit.WebView
 import android.widget.Toast
+import com.trademind.ai.core.Engine
+import com.trademind.ai.monitoring.MonitorHub
 import com.trademind.ai.overlay.FloatingAssistantService
 import com.trademind.ai.permissions.PermissionManager
 import com.trademind.ai.settings.SettingsRepository
+import com.trademind.ai.ui.ApiRouter
 import com.trademind.ai.ui.WebViewController
 import org.json.JSONObject
 
@@ -22,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var permissions: PermissionManager
     private lateinit var settings: SettingsRepository
     private lateinit var webController: WebViewController
+    private lateinit var api: ApiRouter
 
     private var pendingPage: String? = null
     private var resumeStartFlow = false
@@ -34,6 +38,7 @@ class MainActivity : Activity() {
 
         permissions = PermissionManager(this)
         settings = SettingsRepository(this)
+        api = ApiRouter(Engine.get(this))
 
         // Android 15+ draws edge-to-edge for targetSdk 35; keep content clear of system bars.
         val rootView = findViewById<View>(R.id.root)
@@ -64,6 +69,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         FloatingAssistantService.stateListener = { runOnUiThread { pushState() } }
+        MonitorHub.listener = { json -> runOnUiThread { webController.pushMonitor(json) } }
     }
 
     override fun onResume() {
@@ -78,6 +84,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         FloatingAssistantService.stateListener = null
+        MonitorHub.listener = null
         super.onStop()
     }
 
@@ -106,6 +113,7 @@ class MainActivity : Activity() {
             "ready" -> {
                 webController.markReady()
                 pushState()
+                webController.pushMonitor(MonitorHub.snapshot)
                 pendingPage?.let { webController.navigate(it) }
                 pendingPage = null
             }
@@ -122,6 +130,10 @@ class MainActivity : Activity() {
                 FloatingAssistantService.instance?.applySettings()
                 pushState()
             }
+            else -> if (api.handles(action)) {
+                val id = payload.optString("_id")
+                api.handle(action, payload) { ok, json -> runOnUiThread { webController.resolve(id, ok, json) } }
+            }
         }
     }
 
@@ -132,6 +144,7 @@ class MainActivity : Activity() {
             .put("overlayGranted", permissions.canDrawOverlays())
             .put("notificationsEnabled", permissions.areNotificationsEnabled())
             .put("serviceRunning", FloatingAssistantService.isRunning)
+            .put("monitorRunning", FloatingAssistantService.instance?.monitorRunning == true)
             .put("settings", settings.toJson())
         webController.pushState(state)
     }

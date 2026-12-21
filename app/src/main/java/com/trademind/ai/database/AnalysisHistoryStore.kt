@@ -1,10 +1,18 @@
 package com.trademind.ai.database
 
-/**
- * Extension point (not implemented in Phase 1): local-only storage of past analysis summaries
- * (e.g. Room). Phase 1 stores nothing except three appearance settings in SharedPreferences.
- */
+/** One saved analysis. */
+data class HistoryEntry(
+    val symbol: String,
+    val interval: String,
+    val bias: String,
+    val summary: String,
+    val createdAtMs: Long
+)
+
+/** Local-only storage of past analysis summaries. */
 interface AnalysisHistoryStore {
-    fun save(symbol: String, summary: String, createdAtMs: Long)
-    fun recent(limit: Int): List<Pair<String, String>>
+    fun save(entry: HistoryEntry)
+
+    /** Newest first. */
+    fun recent(limit: Int): List<HistoryEntry>
 }
